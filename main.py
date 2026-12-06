@@ -288,6 +288,23 @@ async def cb_use(c: CallbackQuery) -> None:
     store.set(c.from_user.id, p["items"])
     await show_plan(c, c.from_user.id)
 
+from aiohttp import web
+
+
+async def start_health_server() -> None:
+    """Мини-сайт для «будильника». Включается, только если платформа задала PORT."""
+    port = int(os.getenv("PORT", "0"))
+    if not port:
+        return
+
+    async def health(request):
+        return web.Response(text="ok")
+
+    app = web.Application()
+    app.router.add_get("/", health)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "0.0.0.0", port).start()
 
 async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -307,6 +324,7 @@ async def main() -> None:
     if matrix.source != "osrm":
         log.warning("Расстояния — приблизительные (по прямой). Запустите: python tools/geocode.py && python tools/build_distances.py")
     log.info("Бот запущен, мест в каталоге: %d, прокси: %s", len(catalog.items), "да" if proxy else "нет")
+    await start_health_server()
     await dp.start_polling(bot)
 
 
